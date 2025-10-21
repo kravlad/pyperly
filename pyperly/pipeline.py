@@ -380,25 +380,35 @@ class Pipeline(t.Generic[T]):
         default: t.Any | None = None,
         **kwargs: t.Any,
     ) -> "Pipeline[T]":
-        """Ensure a condition is met, stopping the pipeline if not.
+        """Ensure a condition is met, continuing with default value if not.
 
-        If the predicate returns False, the pipeline stops and returns None.
+        Validates the pipeline value using a predicate. If the predicate returns False:
+        - If default is provided: continues pipeline with the default value
+        - If default is None: stops pipeline and returns None
 
         Args:
             value: Either a boolean value or a predicate function.
             *args: Additional positional arguments for the predicate.
             is_async: If True, treat as async function (default: False).
             result_kw: Pass pipeline result as this keyword argument (default: None).
+            default: Value to use if predicate fails (default: None). If None, pipeline stops.
             **kwargs: Additional keyword arguments for the predicate.
 
         Returns:
             Self for method chaining.
 
-        Example:
+        Examples:
+            >>> # Stops on failed validation
             >>> let(10).ensure(lambda x: x > 5).run()
             10
             >>> let(3).ensure(lambda x: x > 5).run()
             None
+
+            >>> # Continues with default value
+            >>> let(3).ensure(lambda x: x > 5, default=5).run()
+            5
+            >>> let(10).ensure(lambda x: x > 5, default=5).run()
+            10
         """
         self.bind_callback(
             ensure(value, *args, is_async=is_async, result_kw=result_kw, default=default, **kwargs)
@@ -435,16 +445,28 @@ class Pipeline(t.Generic[T]):
     ) -> "Pipeline[T]":
         """Ensure a condition is met using an async predicate.
 
-        Similar to ensure() but for async predicates.
+        Similar to ensure() but for async predicates. Validates the pipeline value
+        using an async predicate function.
 
         Args:
             coro: The async predicate function.
             *args: Additional positional arguments.
             result_kw: Pass pipeline result as this keyword argument (default: None).
+            default: Value to use if predicate fails (default: None). If None, pipeline stops.
             **kwargs: Additional keyword arguments for the predicate.
 
         Returns:
             Self for method chaining.
+
+        Examples:
+            >>> import asyncio
+            >>> async def is_positive(x):
+            ...     await asyncio.sleep(0.1)
+            ...     return x > 0
+            >>> asyncio.run(alet(lambda: 5).aensure(is_positive).arun())
+            5
+            >>> asyncio.run(alet(lambda: -3).aensure(is_positive, default=0).arun())
+            0
         """
         self.bind_callback(aensure(coro, *args, result_kw=result_kw, default=default, **kwargs))
         return self
@@ -1224,26 +1246,35 @@ def ensure(
 ) -> Callback[t.Any]:
     """Create an ensure callback for validation.
 
-    Ensure callbacks check if a condition is met. If False, the pipeline stops.
+    Validates the pipeline value using a predicate. If the predicate returns False:
+    - If default is provided: continues pipeline with the default value
+    - If default is None: stops pipeline and returns None
 
     Args:
         value: Either a boolean value or a predicate function.
         *args: Additional positional arguments for the predicate.
         is_async: If True, treat as async function (default: False).
         result_kw: Pass pipeline result as this keyword argument (default: None).
+        default: Value to use if predicate fails (default: None). If None, pipeline stops.
         **kwargs: Additional keyword arguments for the predicate.
 
     Returns:
         A Callback object for validation.
 
     Examples:
-        >>> # Validation with predicate
+        >>> # Validation with predicate - stops on failure
         >>> (let(10) & ensure(lambda x: x > 5)).run()
         10
 
         >>> pl = let(3) & ensure(lambda x: x > 5)
         >>> pl.run()  # Stops pipeline, returns None
         None
+
+        >>> # With default value - continues on failure
+        >>> (let(3) & ensure(lambda x: x > 5, default=5)).run()
+        5
+        >>> (let(10) & ensure(lambda x: x > 5, default=5)).run()
+        10
 
         >>> # With additional arguments
         >>> let(15) & ensure(lambda x, min_val: x >= min_val, 10)
@@ -1252,6 +1283,13 @@ def ensure(
         >>> # Direct boolean value
         >>> let(42) & ensure(True)
         Pipeline[42]
+
+        >>> # Chain with default fallback
+        >>> (let(2)
+        ...  & ensure(lambda x: x > 5, default=10)
+        ...  & bind(lambda x: x * 2)
+        ... ).run()
+        20
     """
     if isinstance(value, t.Callable):
         f = t.cast(t.Callable[..., t.Any], value)
@@ -1300,16 +1338,35 @@ def aensure(
 ) -> Callback[U]:
     """Create an async ensure callback for validation.
 
-    Similar to ensure() but for async predicates.
+    Similar to ensure() but for async predicates. Validates the pipeline value
+    using an async predicate function.
 
     Args:
         coro: The async predicate function.
         *args: Additional positional arguments.
         result_kw: Pass pipeline result as this keyword argument (default: None).
+        default: Value to use if predicate fails (default: None). If None, pipeline stops.
         **kwargs: Additional keyword arguments for the predicate.
 
     Returns:
         An async Callback object for validation.
+
+    Examples:
+        >>> import asyncio
+        >>>
+        >>> async def is_positive(x):
+        ...     await asyncio.sleep(0.1)
+        ...     return x > 0
+        >>>
+        >>> # Stops on failure
+        >>> asyncio.run((alet(lambda: 5) & aensure(is_positive)).arun())
+        5
+        >>> asyncio.run((alet(lambda: -3) & aensure(is_positive)).arun())
+        None
+        >>>
+        >>> # Continues with default
+        >>> asyncio.run((alet(lambda: -3) & aensure(is_positive, default=0)).arun())
+        0
     """
     return _create_async_callback(
         fn_type=CallbackType.ENSURE,
