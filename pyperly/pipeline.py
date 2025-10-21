@@ -1267,7 +1267,7 @@ def ensure(
         kwargs=kwargs,
         is_async=is_async,
         result_kw=result_kw,
-        ensure_default=default,
+        default=default,
     )
 
 
@@ -1317,7 +1317,7 @@ def aensure(
         args=args,
         kwargs=kwargs,
         result_kw=result_kw,
-        ensure_default=default,
+        default=default,
     )
 
 
@@ -1330,7 +1330,6 @@ def _create_callback(
     result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: t.Any = None,
-    ensure_default: t.Any = None,
 ) -> Callback[U]:
     if is_async:
         return _create_async_callback(
@@ -1338,20 +1337,18 @@ def _create_callback(
             coro=t.cast(AsyncCallable[U], fn),
             args=args,
             kwargs=kwargs,
+            result_kw=result_kw,
             allow_none=allow_none,
             default=default,
-            result_kw=result_kw,
-            ensure_default=ensure_default,
         )
     return SyncCallback(
         fn_type=fn_type,
         fn=fn,
         args=args,
         kwargs=kwargs,
+        result_kw=result_kw,
         allow_none=allow_none,
         default=default,
-        result_kw=result_kw,
-        ensure_default=ensure_default,
     )
 
 
@@ -1363,7 +1360,6 @@ def _create_async_callback(
     result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
-    ensure_default: U | None = None,
 ) -> Callback[U]:
     return t.cast(
         Callback[U],
@@ -1372,10 +1368,9 @@ def _create_async_callback(
             fn=coro,
             args=args,
             kwargs=kwargs,
+            result_kw=result_kw,
             allow_none=allow_none,
             default=default,
-            result_kw=result_kw,
-            ensure_default=ensure_default,
         ),
     )
 

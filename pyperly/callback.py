@@ -102,7 +102,6 @@ class Callback(t.Protocol[T_Callback]):
     result_kw: t.Final[OptionalStr]
     allow_none: t.Final[OptionalBool]
     default: t.Final[T_Callback | None]
-    ensure_default: t.Final[T_Callback | None]
 
     @property
     def is_async(self) -> bool:
@@ -141,7 +140,6 @@ class SyncCallback(t.Generic[T_Callback]):
     result_kw: t.Final[OptionalStr] = None
     allow_none: t.Final[OptionalBool] = None
     default: t.Final[T_Callback | None] = None
-    ensure_default: t.Final[T_Callback | None] = None
 
     @property
     def is_async(self) -> t.Literal[False]:
@@ -175,13 +173,13 @@ class SyncCallback(t.Generic[T_Callback]):
     def __repr__(self) -> str:
         return (
             f"SyncCallback("
+            f"type={self.fn_type}, "
             f"fn={self.fn.__name__}, "
             f"args={self.args}, "
             f"kwargs={self.kwargs}, "
-            f"type={self.fn_type}, "
+            f"result_kw={self.result_kw})"
             f"allow_none={self.allow_none}, "
             f"default={self.default}, "
-            f"result_kw={self.result_kw})"
         )
 
 
@@ -208,7 +206,6 @@ class AsyncCallback(t.Generic[T_Callback]):
     result_kw: t.Final[OptionalStr] = None
     allow_none: t.Final[OptionalBool] = None
     default: t.Final[T_Callback | None] = None
-    ensure_default: t.Final[T_Callback | None] = None
 
     @property
     def is_async(self) -> t.Literal[True]:
@@ -242,11 +239,11 @@ class AsyncCallback(t.Generic[T_Callback]):
     def __repr__(self) -> str:
         return (
             f"AsyncCallback("
+            f"type={self.fn_type}, "
             f"fn={self.fn.__name__}, "
             f"args={self.args}, "
             f"kwargs={self.kwargs}, "
-            f"type={self.fn_type}, "
+            f"result_kw={self.result_kw})"
             f"allow_none={self.allow_none}, "
             f"default={self.default}, "
-            f"result_kw={self.result_kw})"
         )
