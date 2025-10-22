@@ -139,10 +139,10 @@ class Callback(t.Generic[T_Callback]):
             to ensure proper type handling.
         """
         fn = t.cast(SyncCallable[T_Callback | None], self.fn)
-        r = fn(*self.args, **self.kwargs)
+        v = fn(*self.args, **self.kwargs)
         return CallbackResult(
             fn_type=self.fn_type,
-            value=r,
+            value=v,
             allow_none=self.allow_none,
             default=self.default,
         )
@@ -167,10 +167,10 @@ class Callback(t.Generic[T_Callback]):
             to ensure proper type handling.
         """
         fn = t.cast(AsyncCallable[T_Callback | None], self.fn)
-        r = await fn(*self.args, **self.kwargs)
+        v = await fn(*self.args, **self.kwargs)
         return CallbackResult(
             fn_type=self.fn_type,
-            value=r,
+            value=v,
             allow_none=self.allow_none,
             default=self.default,
         )
@@ -181,11 +181,24 @@ class Callback(t.Generic[T_Callback]):
         CallbackResult[T_Callback | None]
         | t.Coroutine[t.Any, t.Any, CallbackResult[T_Callback | None]]  # noqa: W503
     ):
-        """Execute the callback (sync or async).
+        """
+        Execute the callback function synchronously or asynchronously based on its type.
+
+        This method serves as the main entry point for executing the callback. It automatically
+        determines whether to call the synchronous or asynchronous version based on the
+        callback's async nature.
 
         Returns:
-            The result of the function call, or default if result is None.
-            For async callbacks, returns an awaitable CallbackResult.
+            CallbackResult[T_Callback | None] | t.Coroutine[t.Any, t.Any,
+            CallbackResult[T_Callback | None]]:
+                If the callback is synchronous, returns a CallbackResult directly.
+                If the callback is asynchronous, returns a coroutine that when awaited
+                yields a CallbackResult.
+
+        Note:
+            The return type is determined by the `is_async` property of the callback.
+            Synchronous callbacks will return immediately, while asynchronous callbacks
+            must be awaited.
         """
 
         return self.async_call() if self.is_async else self.sync_call()
