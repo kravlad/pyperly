@@ -72,7 +72,7 @@ class Pipeline(t.Generic[T]):
         """
         return self._is_async
 
-    def bind_callback(self, callback: Callback[U]) -> "Pipeline[U | t.Awaitable[U]]":
+    def bind_callback(self, callback: Callback[U]) -> "Pipeline[U]":
         """Add a callback to the pipeline.
 
         Args:
@@ -84,7 +84,7 @@ class Pipeline(t.Generic[T]):
         self._callbacks.append(callback)
         if not self._is_async and callback.is_async:
             self._is_async = True
-        return t.cast("Pipeline[U | t.Awaitable[U]]", self)
+        return t.cast("Pipeline[U]", self)
 
     @t.overload
     def bind(
@@ -176,7 +176,7 @@ class Pipeline(t.Generic[T]):
         allow_none: OptionalBool = None,
         default: U | None = None,
         **kwargs: t.Any,
-    ) -> "Pipeline[t.Awaitable[U]]": ...
+    ) -> "Pipeline[U]": ...
 
     @t.overload
     def abind(
@@ -187,7 +187,7 @@ class Pipeline(t.Generic[T]):
         default: U | None = None,
         *args: P.args,
         **kwargs: P.kwargs,
-    ) -> "Pipeline[t.Awaitable[U]]": ...
+    ) -> "Pipeline[U]": ...
 
     def abind(
         self,
@@ -197,7 +197,7 @@ class Pipeline(t.Generic[T]):
         allow_none: OptionalBool = None,
         default: U | None = None,
         **kwargs: t.Any,
-    ) -> "Pipeline[t.Awaitable[U]]":
+    ) -> "Pipeline[U]":
         """Bind an asynchronous transformation function to the pipeline.
 
         Similar to bind() but for async functions.
@@ -230,7 +230,7 @@ class Pipeline(t.Generic[T]):
                 **kwargs,
             )
         )
-        return self
+        return t.cast("Pipeline[U]", self)
 
     @t.overload
     def apply(
@@ -309,7 +309,7 @@ class Pipeline(t.Generic[T]):
         result_kw: OptionalStr = None,
         *args: P.args,
         **kwargs: P.kwargs,
-    ) -> "Pipeline[t.Awaitable[T]]": ...
+    ) -> "Pipeline[T]": ...
 
     def aapply(
         self, coro: AsyncCallable[U], *args: t.Any, result_kw: OptionalStr = None, **kwargs: t.Any
@@ -498,7 +498,7 @@ class Pipeline(t.Generic[T]):
             callback.update_args_with_result(self._result)
             result = callback()
 
-            if not self._handle_callback_result(result):
+            if not self._handle_callback_result(t.cast(CallbackResult[t.Any], result)):
                 return None
         return self._result
 
@@ -739,7 +739,7 @@ class Pipeline(t.Generic[T]):
         self, value: AsyncCallable[U] | AnyTuple | Callback[U]
     ) -> "Pipeline[U]":
         if isinstance(value, Callback):
-            self.bind_callback(value)
+            self.bind_callback(t.cast(Callback[U], value))
         elif isinstance(value, tuple):
             coro = t.cast(AsyncCallable[U], value[0])
             args = t.cast(AnyTuple, value[1:])
@@ -880,7 +880,7 @@ def alet(
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
-) -> Pipeline[t.Awaitable[U]]:
+) -> Pipeline[U]:
     """Create a new async pipeline with an initial async function.
 
     Similar to let() but for async functions.
@@ -904,8 +904,8 @@ def alet(
         42
     """
 
-    def wrapper(_: None, *a: t.Any, **kw: t.Any) -> t.Awaitable[U]:
-        return coro(*a, **kw)
+    async def wrapper(_: None, *a: t.Any, **kw: t.Any) -> U:
+        return await coro(*a, **kw)
 
     callback = _create_callback(
         fn_type=CallbackType.BIND,
@@ -917,7 +917,7 @@ def alet(
         allow_none=allow_none,
         default=default,
     )
-    return Pipeline().bind_callback(callback)
+    return t.cast("Pipeline[U]", Pipeline().bind_callback(callback))
 
 
 @t.overload
@@ -1014,7 +1014,7 @@ def abind(
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[U]: ...
 
 
 @t.overload
@@ -1025,7 +1025,7 @@ def abind(
     default: U | None = None,
     *args: P.args,
     **kwargs: P.kwargs,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[U]: ...
 
 
 def abind(
@@ -1035,7 +1035,7 @@ def abind(
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
-) -> Pipeline[t.Awaitable[U]]:
+) -> Callback[U]:
     """Create an async bind callback for transforming pipeline values.
 
     Similar to bind() but for async functions.
@@ -1059,15 +1059,18 @@ def abind(
         >>> await let(5).bind_callback(callback).arun()
         10
     """
-    return _create_callback(
-        fn_type=CallbackType.BIND,
-        fn=coro,
-        args=args,
-        kwargs=kwargs,
-        result_kw=result_kw,
-        is_async=True,
-        allow_none=allow_none,
-        default=default,
+    return t.cast(
+        Callback[U],
+        _create_callback(
+            fn_type=CallbackType.BIND,
+            fn=coro,
+            args=args,
+            kwargs=kwargs,
+            result_kw=result_kw,
+            is_async=True,
+            allow_none=allow_none,
+            default=default,
+        ),
     )
 
 
@@ -1160,7 +1163,7 @@ def aapply(
     *args: t.Any,
     result_kw: OptionalStr = None,
     **kwargs: t.Any,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[t.Any]: ...
 
 
 @t.overload
@@ -1169,12 +1172,12 @@ def aapply(
     result_kw: OptionalStr = None,
     *args: P.args,
     **kwargs: P.kwargs,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[t.Any]: ...
 
 
 def aapply(
     coro: AsyncCallable[U], *args: t.Any, result_kw: OptionalStr = None, **kwargs: t.Any
-) -> Callback[U]:
+) -> Callback[t.Any]:
     """Create an async apply callback for side effects.
 
     Similar to apply() but for async functions.
@@ -1315,7 +1318,7 @@ def aensure(
     result_kw: OptionalStr = None,
     default: U | None = None,
     **kwargs: t.Any,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[t.Awaitable[U]]: ...
 
 
 @t.overload
@@ -1325,7 +1328,7 @@ def aensure(
     default: U | None = None,
     *args: P.args,
     **kwargs: P.kwargs,
-) -> Pipeline[t.Awaitable[U]]: ...
+) -> Callback[t.Awaitable[U]]: ...
 
 
 def aensure(

@@ -85,47 +85,17 @@ class CallbackResult(t.Generic[T_Callback]):
     def __bool__(self) -> bool:
         return bool(self.value)
 
+    async def _get_result(self) -> "CallbackResult[T_Callback]":
+        return self
+
     def __await__(self) -> t.Generator[t.Any, None, "CallbackResult[T_Callback]"]:
         """Make CallbackResult awaitable by returning itself in a generator.
 
         Returns:
             Generator that yields this CallbackResult.
         """
-        # Create an async function that returns self
-        async def _get_result():
-            return self
 
-        return _get_result().__await__()
-
-
-class _AwaitableCallbackResult(t.Generic[T_Callback]):
-    """Special CallbackResult that wraps a coroutine and is awaitable."""
-
-    def __init__(
-        self,
-        fn_type: CallbackType,
-        coro: t.Awaitable[T_Callback | None],
-        allow_none: OptionalBool = None,
-        default: T_Callback | None = None,
-    ):
-        self.fn_type = fn_type
-        self.coro = coro
-        self.allow_none = allow_none
-        self.default = default
-
-    def __await__(self) -> t.Generator[t.Any, None, CallbackResult[T_Callback | None]]:
-        """Await the coroutine and wrap result in CallbackResult."""
-
-        async def _execute():
-            value = await self.coro
-            return CallbackResult(
-                fn_type=self.fn_type,
-                value=value,
-                allow_none=self.allow_none,
-                default=self.default,
-            )
-
-        return _execute().__await__()
+        return self._get_result().__await__()
 
 
 @dataclass(slots=True)
@@ -150,37 +120,75 @@ class Callback(t.Generic[T_Callback]):
         else:
             self.args = (result, *self.args)
 
+    def sync_call(self) -> CallbackResult[T_Callback | None]:
+        """
+        Execute a synchronous callback function and wrap the result.
+
+        This method calls the stored synchronous function with its arguments and keyword
+        arguments, then wraps the return value in a CallbackResult object that handles
+        optional values and defaults.
+
+        Returns:
+            CallbackResult[T_Callback | None]: A result object containing:
+                - fn_type: The type of the callback function
+                - value: The return value from executing the callback
+                - allow_none: Whether None values are permitted
+                - default: The default value to use if needed
+        Note:
+            The function is cast to SyncCallable[T_Callback | None] before execution
+            to ensure proper type handling.
+        """
+        fn = t.cast(SyncCallable[T_Callback | None], self.fn)
+        r = fn(*self.args, **self.kwargs)
+        return CallbackResult(
+            fn_type=self.fn_type,
+            value=r,
+            allow_none=self.allow_none,
+            default=self.default,
+        )
+
+    async def async_call(self) -> CallbackResult[T_Callback | None]:
+        """
+        Execute an asynchronous callback function and wrap the result.
+
+        This method calls the stored asynchronous function with its arguments and keyword
+        arguments, then wraps the return value in a CallbackResult object that handles
+        optional values and defaults.
+
+        Returns:
+            CallbackResult[T_Callback | None]: A result object containing:
+                - fn_type: The type of the callback function
+                - value: The return value from executing the callback
+                - allow_none: Whether None values are permitted
+                - default: The default value to use if needed
+
+        Note:
+            The function is cast to AsyncCallable[T_Callback | None] before execution
+            to ensure proper type handling.
+        """
+        fn = t.cast(AsyncCallable[T_Callback | None], self.fn)
+        r = await fn(*self.args, **self.kwargs)
+        return CallbackResult(
+            fn_type=self.fn_type,
+            value=r,
+            allow_none=self.allow_none,
+            default=self.default,
+        )
+
     def __call__(
         self,
-    ) -> CallbackResult[T_Callback | None] | _AwaitableCallbackResult[T_Callback]:
+    ) -> (
+        CallbackResult[T_Callback | None]
+        | t.Coroutine[t.Any, t.Any, CallbackResult[T_Callback | None]]  # noqa: W503
+    ):
         """Execute the callback (sync or async).
 
         Returns:
             The result of the function call, or default if result is None.
             For async callbacks, returns an awaitable CallbackResult.
         """
-        if self.is_async:
-            # For async callbacks, return an awaitable CallbackResult
-            # that will execute async_call when awaited
-            fn = t.cast(AsyncCallable[T_Callback | None], self.fn)
-            # Create the coroutine but wrap it in CallbackResult
-            coro = fn(*self.args, **self.kwargs)
 
-            # Return a special awaitable CallbackResult
-            return _AwaitableCallbackResult(
-                fn_type=self.fn_type,
-                coro=coro,
-                allow_none=self.allow_none,
-                default=self.default,
-            )
-
-        fn = t.cast(SyncCallable[T_Callback | None], self.fn)
-        return CallbackResult(
-            fn_type=self.fn_type,
-            value=fn(*self.args, **self.kwargs),
-            allow_none=self.allow_none,
-            default=self.default,
-        )
+        return self.async_call() if self.is_async else self.sync_call()
 
     def __repr__(self) -> str:
         return (
