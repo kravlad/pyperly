@@ -4,7 +4,15 @@ import typing as t
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from pyperly.typedefs import AnyDict, AnyTuple, AsyncCallable, OptionalBool, OptionalStr, T_Callback
+from pyperly.typedefs import (
+    AnyDict,
+    AnyTuple,
+    AsyncCallable,
+    OptionalBool,
+    OptionalStr,
+    SyncCallable,
+    T_Callback,
+)
 
 
 class CallbackType(Enum):
@@ -33,7 +41,7 @@ class CallbackResult(t.Generic[T_Callback]):
     """
 
     fn_type: t.Final[CallbackType]
-    value: T_Callback
+    value: t.Final[T_Callback]
     allow_none: t.Final[OptionalBool] = None
     default: t.Final[T_Callback | None] = None
 
@@ -77,74 +85,59 @@ class CallbackResult(t.Generic[T_Callback]):
     def __bool__(self) -> bool:
         return bool(self.value)
 
+    def __await__(self) -> t.Generator[t.Any, None, "CallbackResult[T_Callback]"]:
+        """Make CallbackResult awaitable by returning itself in a generator.
 
-@t.runtime_checkable
-class Callback(t.Protocol[T_Callback]):
-    """Protocol for pipeline callbacks.
+        Returns:
+            Generator that yields this CallbackResult.
+        """
+        # Create an async function that returns self
+        async def _get_result():
+            return self
 
-    This protocol defines the interface that all callback types must implement,
-    whether synchronous or asynchronous.
+        return _get_result().__await__()
 
-    Attributes:
-        fn_type: Type of callback (APPLY, BIND, or ENSURE).
-        fn: The callable function to execute.
-        args: Positional arguments to pass to the function.
-        kwargs: Keyword arguments to pass to the function.
-        allow_none: Whether to allow None values.
-        default: Default value when result is None.
-        result_kw: Keyword argument name for passing result.
-    """
 
-    fn_type: t.Final[CallbackType]
-    fn: t.Final[t.Callable[..., T_Callback | None]]
-    args: AnyTuple
-    kwargs: AnyDict
-    result_kw: t.Final[OptionalStr]
-    allow_none: t.Final[OptionalBool]
-    default: t.Final[T_Callback | None]
+class _AwaitableCallbackResult(t.Generic[T_Callback]):
+    """Special CallbackResult that wraps a coroutine and is awaitable."""
 
-    @property
-    def is_async(self) -> bool:
-        """Check if this callback is asynchronous."""
-        ...
+    def __init__(
+        self,
+        fn_type: CallbackType,
+        coro: t.Awaitable[T_Callback | None],
+        allow_none: OptionalBool = None,
+        default: T_Callback | None = None,
+    ):
+        self.fn_type = fn_type
+        self.coro = coro
+        self.allow_none = allow_none
+        self.default = default
 
-    def update_args_with_result(self, result: t.Any) -> None:
-        """Update callback arguments with pipeline result."""
-        ...
+    def __await__(self) -> t.Generator[t.Any, None, CallbackResult[T_Callback | None]]:
+        """Await the coroutine and wrap result in CallbackResult."""
 
-    def __call__(self) -> CallbackResult[T_Callback | t.Awaitable[T_Callback] | None]:
-        """Execute the callback."""
-        ...
+        async def _execute():
+            value = await self.coro
+            return CallbackResult(
+                fn_type=self.fn_type,
+                value=value,
+                allow_none=self.allow_none,
+                default=self.default,
+            )
+
+        return _execute().__await__()
 
 
 @dataclass(slots=True)
-class SyncCallback(t.Generic[T_Callback]):
-    """Synchronous callback implementation.
-
-    Wraps a synchronous function for use in a pipeline.
-
-    Attributes:
-        fn_type: Type of callback (APPLY, BIND, or ENSURE).
-        fn: The synchronous callable to execute.
-        args: Positional arguments for the function.
-        kwargs: Keyword arguments for the function.
-        allow_none: Whether None values are allowed.
-        default: Default value when result is None.
-        result_kw: Keyword argument name for passing result.
-    """
-
+class Callback(t.Generic[T_Callback]):
     fn_type: t.Final[CallbackType]
-    fn: t.Final[t.Callable[..., T_Callback]]
+    fn: t.Final[SyncCallable[T_Callback | None] | AsyncCallable[T_Callback | None]]
     args: AnyTuple
     kwargs: AnyDict
+    is_async: t.Final[bool]
     result_kw: t.Final[OptionalStr] = None
     allow_none: t.Final[OptionalBool] = None
     default: t.Final[T_Callback | None] = None
-
-    @property
-    def is_async(self) -> t.Literal[False]:
-        """Return False as this is a synchronous callback."""
-        return False
 
     def update_args_with_result(self, result: T_Callback | None) -> None:
         """Update function arguments with the pipeline result.
@@ -157,92 +150,46 @@ class SyncCallback(t.Generic[T_Callback]):
         else:
             self.args = (result, *self.args)
 
-    def __call__(self) -> CallbackResult[T_Callback | None]:
-        """Execute the synchronous callback.
+    def __call__(
+        self,
+    ) -> CallbackResult[T_Callback | None] | _AwaitableCallbackResult[T_Callback]:
+        """Execute the callback (sync or async).
 
         Returns:
             The result of the function call, or default if result is None.
+            For async callbacks, returns an awaitable CallbackResult.
         """
+        if self.is_async:
+            # For async callbacks, return an awaitable CallbackResult
+            # that will execute async_call when awaited
+            fn = t.cast(AsyncCallable[T_Callback | None], self.fn)
+            # Create the coroutine but wrap it in CallbackResult
+            coro = fn(*self.args, **self.kwargs)
+
+            # Return a special awaitable CallbackResult
+            return _AwaitableCallbackResult(
+                fn_type=self.fn_type,
+                coro=coro,
+                allow_none=self.allow_none,
+                default=self.default,
+            )
+
+        fn = t.cast(SyncCallable[T_Callback | None], self.fn)
         return CallbackResult(
             fn_type=self.fn_type,
-            value=self.fn(*self.args, **self.kwargs),
+            value=fn(*self.args, **self.kwargs),
             allow_none=self.allow_none,
             default=self.default,
         )
 
     def __repr__(self) -> str:
         return (
-            f"SyncCallback("
+            f"Callback("
             f"type={self.fn_type}, "
             f"fn={self.fn.__name__}, "
             f"args={self.args}, "
             f"kwargs={self.kwargs}, "
-            f"result_kw={self.result_kw})"
-            f"allow_none={self.allow_none}, "
-            f"default={self.default}, "
-        )
-
-
-@dataclass(slots=True)
-class AsyncCallback(t.Generic[T_Callback]):
-    """Asynchronous callback implementation.
-
-    Wraps an asynchronous function for use in a pipeline.
-
-    Attributes:
-        fn_type: Type of callback (APPLY, BIND, or ENSURE).
-        fn: The asynchronous callable to execute.
-        args: Positional arguments for the function.
-        kwargs: Keyword arguments for the function.
-        allow_none: Whether None values are allowed.
-        default: Default value when result is None.
-        result_kw: Keyword argument name for passing result.
-    """
-
-    fn_type: t.Final[CallbackType]
-    fn: t.Final[AsyncCallable[T_Callback]]
-    args: AnyTuple
-    kwargs: AnyDict
-    result_kw: t.Final[OptionalStr] = None
-    allow_none: t.Final[OptionalBool] = None
-    default: t.Final[T_Callback | None] = None
-
-    @property
-    def is_async(self) -> t.Literal[True]:
-        """Return True as this is an asynchronous callback."""
-        return True
-
-    def update_args_with_result(self, result: T_Callback | None) -> None:
-        """Update function arguments with the pipeline result.
-
-        Args:
-            result: The result from the previous pipeline stage.
-        """
-        if self.result_kw:
-            self.kwargs[self.result_kw] = result
-        else:
-            self.args = (result, *self.args)
-
-    async def __call__(self) -> CallbackResult[T_Callback | None]:
-        """Execute the asynchronous callback.
-
-        Returns:
-            The result of the async function call, or default if result is None.
-        """
-        return CallbackResult(
-            fn_type=self.fn_type,
-            value=await self.fn(*self.args, **self.kwargs),
-            allow_none=self.allow_none,
-            default=self.default,
-        )
-
-    def __repr__(self) -> str:
-        return (
-            f"AsyncCallback("
-            f"type={self.fn_type}, "
-            f"fn={self.fn.__name__}, "
-            f"args={self.args}, "
-            f"kwargs={self.kwargs}, "
+            f"is_async={self.is_async}, "
             f"result_kw={self.result_kw})"
             f"allow_none={self.allow_none}, "
             f"default={self.default}, "
