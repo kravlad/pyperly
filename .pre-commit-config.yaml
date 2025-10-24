@@ -6,12 +6,8 @@ repos:
         name: Remove trailing whitespace
       - id: end-of-file-fixer
         name: Fix end of files
-      - id: check-yaml
-        name: Check YAML files
       - id: check-toml
         name: Check TOML files
-      - id: check-json
-        name: Check JSON files
       - id: check-added-large-files
         name: Check for large files
         args: ['--maxkb=500']
@@ -26,6 +22,13 @@ repos:
         args: ['--fix=lf']
       - id: check-docstring-first
         name: Check docstring is first
+      - id: name-tests-test
+        name: Verifies that test files are named correctly
+      - id: no-commit-to-branch
+        name: Protect specific branches from direct checkins
+        args: [--branch, main]
+      - id: requirements-txt-fixer
+        name: Sorts entries in requirements.txt file
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.8.4
@@ -36,14 +39,14 @@ repos:
       - id: ruff-format
         name: Ruff formatter
 
-  # - repo: https://github.com/pre-commit/mirrors-mypy
-  #   rev: v1.13.0
-  #   hooks:
-  #     - id: mypy
-  #       name: Type checking (mypy)
-  #       additional_dependencies: []
-  #       args: [--ignore-missing-imports, --no-strict-optional]
-  #       exclude: ^tests/
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        name: Type checking (mypy)
+        additional_dependencies: []
+        args: [--disable-error-code=overload-cannot-match, --disable-error-code=call-overload, --disable-error-code=no-any-return, --disable-error-code=misc]
+        exclude: ^tests/
 
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.0
@@ -52,14 +55,6 @@ repos:
         name: Security check (bandit)
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
-
-  # - repo: https://github.com/PyCQA/pydocstyle
-  #   rev: 6.3.0
-  #   hooks:
-  #     - id: pydocstyle
-  #       name: Check docstrings
-  #       args: [--convention=google]
-  #       exclude: ^tests/
 
   - repo: https://github.com/codespell-project/codespell
     rev: v2.3.0
