@@ -62,6 +62,7 @@ warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false
 ignore_missing_imports = true
+disable_error_code = ["misc", "overload-cannot-match", "call-overload", "no-any-return"]
 
 [tool.pyright]
 include = ["src"]

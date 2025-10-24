@@ -45,7 +45,11 @@ repos:
       - id: mypy
         name: Type checking (mypy)
         additional_dependencies: []
-        args: [--disable-error-code=overload-cannot-match, --disable-error-code=call-overload, --disable-error-code=no-any-return, --disable-error-code=misc]
+        args:
+          - --disable-error-code=overload-cannot-match
+          - --disable-error-code=call-overload
+          - --disable-error-code=no-any-return
+          - --disable-error-code=misc
         exclude: ^tests/
 
   - repo: https://github.com/PyCQA/bandit
