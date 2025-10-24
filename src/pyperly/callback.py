@@ -1,5 +1,3 @@
-# pyright: strict
-
 import typing as t
 from dataclasses import dataclass
 from enum import Enum, auto

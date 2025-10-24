@@ -1,6 +1,3 @@
-# pyright: strict
-# pyright: reportInconsistentOverload=false
-
 import typing as t
 
 from pyperly.callback import (
@@ -85,42 +82,6 @@ class Pipeline(t.Generic[T]):
         if not self._is_async and callback.is_async:
             self._is_async = True
         return t.cast("Pipeline[U]", self)
-
-    @t.overload
-    def bind(
-        self,
-        fn: BoundCallable[T, P, U],
-        is_async: t.Literal[True],
-        result_kw: OptionalStr = None,
-        allow_none: OptionalBool = None,
-        default: U | None = None,
-        *args: P.args,
-        **kwargs: P.kwargs,
-    ) -> "Pipeline[U]": ...
-
-    @t.overload
-    def bind(
-        self,
-        coro: AsyncBoundCallable[T, P, U],
-        is_async: t.Literal[True],
-        result_kw: OptionalStr = None,
-        allow_none: OptionalBool = None,
-        default: U | None = None,
-        *args: P.args,
-        **kwargs: P.kwargs,
-    ) -> "Pipeline[U]": ...
-
-    @t.overload
-    def bind(
-        self,
-        fn: SyncCallable[U],
-        *args: t.Any,
-        is_async: bool = False,
-        result_kw: OptionalStr = None,
-        allow_none: OptionalBool = None,
-        default: U | None = None,
-        **kwargs: t.Any,
-    ) -> "Pipeline[U]": ...
 
     def bind(
         self,
@@ -832,7 +793,7 @@ def let(
         >>> let(lambda x, y: x + y, 5, 3).run()
         8
     """
-    if not isinstance(value, t.Callable):
+    if not callable(value):
         return Pipeline(value)
 
     def wrapper(_: None, *a: t.Any, **kw: t.Any) -> T:
@@ -1293,7 +1254,7 @@ def ensure(
         ... ).run()
         20
     """
-    if isinstance(value, t.Callable):
+    if callable(value):
         f = t.cast(t.Callable[..., t.Any], value)
     else:
 
