@@ -32,7 +32,7 @@ class Result(t.Generic[U]):
         Returns:
             Result instance with ok=True and the given value.
         """
-        return cls(True, value)
+        return cls(True, value=value)
 
     @classmethod
     def new_error(cls, error: Exception) -> "Result[U]":
@@ -44,4 +44,4 @@ class Result(t.Generic[U]):
         Returns:
             Result instance with ok=False and the given error.
         """
-        return cls(False, None, error)
+        return cls(False, error=error)
