@@ -43,7 +43,3 @@ class Result(t.Generic[U]):
             Result instance with ok=False and the given error.
         """
         return cls(False, error=error)
-
-
-def xxx(a, b):
-    pass

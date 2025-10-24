@@ -83,6 +83,42 @@ class Pipeline(t.Generic[T]):
             self._is_async = True
         return t.cast("Pipeline[U]", self)
 
+    @t.overload
+    def bind(
+        self,
+        fn: BoundCallable[T, P, U],
+        is_async: t.Literal[True],
+        result_kw: OptionalStr = None,
+        allow_none: OptionalBool = None,
+        default: U | None = None,
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> "Pipeline[U]": ...
+
+    @t.overload
+    def bind(
+        self,
+        coro: AsyncBoundCallable[T, P, U],
+        is_async: t.Literal[True],
+        result_kw: OptionalStr = None,
+        allow_none: OptionalBool = None,
+        default: U | None = None,
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> "Pipeline[U]": ...
+
+    @t.overload
+    def bind(
+        self,
+        fn: SyncCallable[U],
+        *args: t.Any,
+        is_async: bool = False,
+        result_kw: OptionalStr = None,
+        allow_none: OptionalBool = None,
+        default: U | None = None,
+        **kwargs: t.Any,
+    ) -> "Pipeline[U]": ...
+
     def bind(
         self,
         fn: t.Any,
