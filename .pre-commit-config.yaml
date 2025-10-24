@@ -24,8 +24,8 @@ repos:
       - id: mixed-line-ending
         name: Fix mixed line endings
         args: ['--fix=lf']
-      # - id: check-docstring-first
-      #   name: Check docstring is first
+      - id: check-docstring-first
+        name: Check docstring is first
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.8.4
@@ -61,18 +61,14 @@ repos:
   #       args: [--convention=google]
   #       exclude: ^tests/
 
-  # - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
-  #   rev: v1.3.3
-  #   hooks:
-  #     - id: python-safety-dependencies-check
-  #       name: Check dependencies vulnerabilities
-
-  # - repo: https://github.com/codespell-project/codespell
-  #   rev: v2.3.0
-  #   hooks:
-  #     - id: codespell
-  #       name: spellcheck
-  #       args: [--skip, "*.lock,*.pyc,.git,__pycache__"]
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.3.0
+    hooks:
+      - id: codespell
+        name: spellcheck
+        args:
+          - --skip=*.lock,*.pyc,.git,__pycache__
+          - --ignore-words-list=aapply
 
 default_language_version:
   python: python3.10

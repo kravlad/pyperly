@@ -40,10 +40,10 @@ class CallbackResult(t.Generic[T_Callback]):
         default: Default value to use if result is None.
     """
 
-    fn_type: t.Final[CallbackType]
-    value: t.Final[T_Callback]
-    allow_none: t.Final[OptionalBool] = None
-    default: t.Final[T_Callback | None] = None
+    fn_type: CallbackType
+    value: T_Callback
+    allow_none: OptionalBool = None
+    default: T_Callback | None = None
 
     def unwrap(self) -> T_Callback | None:
         """Unwrap the result, returning default if value is None.
@@ -100,14 +100,14 @@ class CallbackResult(t.Generic[T_Callback]):
 
 @dataclass(slots=True)
 class Callback(t.Generic[T_Callback]):
-    fn_type: t.Final[CallbackType]
-    fn: t.Final[SyncCallable[T_Callback | None] | AsyncCallable[T_Callback | None]]
+    fn_type: CallbackType
+    fn: SyncCallable[T_Callback | None] | AsyncCallable[T_Callback | None]
     args: AnyTuple
     kwargs: AnyDict
-    is_async: t.Final[bool]
-    result_kw: t.Final[OptionalStr] = None
-    allow_none: t.Final[OptionalBool] = None
-    default: t.Final[T_Callback | None] = None
+    is_async: bool
+    result_kw: OptionalStr = None
+    allow_none: OptionalBool = None
+    default: T_Callback | None = None
 
     def update_args_with_result(self, result: T_Callback | None) -> None:
         """Update function arguments with the pipeline result.

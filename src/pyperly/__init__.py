@@ -1,7 +1,3 @@
-__version__ = "0.1.0"
-
-from .pipeline import aapply, abind, aensure, alet, apply, bind, ensure, let
-
 """Pyperly - A functional pipeline library for Python.
 
 This library provides a fluent API for building composable data processing pipelines
@@ -21,6 +17,10 @@ Example:
     >>> print(result)
     20
 """
+
+__version__ = "0.1.0"
+
+from .pipeline import aapply, abind, aensure, alet, apply, bind, ensure, let
 
 __all__ = [
     "let",
