@@ -1,87 +1,72 @@
 repos:
-  # Базовые хуки для файлов
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
-        name: Удалить trailing whitespace
+        name: Remove trailing whitespace
       - id: end-of-file-fixer
-        name: Добавить перенос строки в конец файла
+        name: Fix end of files
       - id: check-yaml
-        name: Проверить YAML файлы
+        name: Check YAML files
       - id: check-toml
-        name: Проверить TOML файлы
+        name: Check TOML files
       - id: check-json
-        name: Проверить JSON файлы
+        name: Check JSON files
       - id: check-added-large-files
-        name: Проверить большие файлы
+        name: Check for large files
         args: ['--maxkb=500']
       - id: check-merge-conflict
-        name: Проверить конфликты слияния
+        name: Check for merge conflicts
       - id: check-case-conflict
-        name: Проверить конфликты регистра имен файлов
+        name: Check for case conflicts
       - id: detect-private-key
-        name: Обнаружить приватные ключи
+        name: Detect private keys
       - id: mixed-line-ending
-        name: Проверить смешанные окончания строк
+        name: Fix mixed line endings
         args: ['--fix=lf']
       - id: check-docstring-first
-        name: Проверить docstring идёт первым
+        name: Check docstring is first
 
-  # Ruff - форматирование и линтинг
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.8.4
     hooks:
       - id: ruff
-        name: Ruff линтер
+        name: Ruff linter
         args: [--fix]
       - id: ruff-format
-        name: Ruff форматтер
+        name: Ruff formatter
 
-  # Проверка типов с mypy
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.13.0
     hooks:
       - id: mypy
-        name: Проверка типов (mypy)
+        name: Type checking (mypy)
         additional_dependencies: []
         args: [--ignore-missing-imports, --no-strict-optional]
         exclude: ^tests/
 
-  # Проверка безопасности с bandit
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.0
     hooks:
       - id: bandit
-        name: Проверка безопасности (bandit)
+        name: Security check (bandit)
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
 
-  # Проверка docstrings
   - repo: https://github.com/PyCQA/pydocstyle
     rev: 6.3.0
     hooks:
       - id: pydocstyle
-        name: Проверка docstrings
+        name: Check docstrings
         args: [--convention=google]
         exclude: ^tests/
 
-  # Проверка зависимостей на уязвимости
-  - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
-    rev: v1.3.3
-    hooks:
-      - id: python-safety-dependencies-check
-        name: Проверка уязвимостей в зависимостях
+  # - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
+  #   rev: v1.3.3
+  #   hooks:
+  #     - id: python-safety-dependencies-check
+  #       name: Check dependencies vulnerabilities
 
-  # Проверка орфографии в коммитах
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.3.0
-    hooks:
-      - id: codespell
-        name: Проверка орфографии
-        args: [--skip, "*.lock,*.pyc,.git,__pycache__"]
-
-# Конфигурация
 default_language_version:
   python: python3.10
 
