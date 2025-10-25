@@ -24,6 +24,7 @@ repos:
         name: Check docstring is first
       - id: name-tests-test
         name: Verifies that test files are named correctly
+        args: ['--pytest-test-first']
       - id: no-commit-to-branch
         name: Protect specific branches from direct checkins
         args: [--branch, main]
@@ -69,8 +70,6 @@ repos:
           - --skip=*.lock,*.pyc,.git,__pycache__
           - --ignore-words-list=aapply
 
-default_language_version:
-  python: python3.10
 
 ci:
   autofix_commit_msg: |
