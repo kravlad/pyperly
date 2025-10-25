@@ -177,7 +177,7 @@ class Callback(t.Generic[T_Callback]):
         self,
     ) -> (
         CallbackResult[T_Callback | None]
-        | t.Coroutine[t.Any, t.Any, CallbackResult[T_Callback | None]]  # noqa: W503
+        | t.Coroutine[t.Any, t.Any, CallbackResult[T_Callback | None]]
     ):
         """
         Execute the callback function synchronously or asynchronously based on its type.

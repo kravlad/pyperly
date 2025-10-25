@@ -50,6 +50,9 @@ Repository = "https://github.com/kravlad/pyperly"
 
 [tool.ruff]
 line-length = 100
+include = ["pyproject.toml", "src/**/*.py"]
+
+[tool.ruff.lint]
 extend-select = ["I"]
 
 [tool.bandit]
