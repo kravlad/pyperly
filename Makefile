@@ -65,6 +65,9 @@ build: clean
 publish: build
 	uv publish
 
+publish-test: build
+	uv publish --publish-url https://test.pypi.org/legacy/
+
 # Run benchmarks
 benchmark:
 	python benchmark.py
