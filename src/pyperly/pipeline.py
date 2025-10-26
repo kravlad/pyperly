@@ -763,7 +763,6 @@ def let(value: U | None = None) -> Pipeline[U]: ...
 def let(
     fn: t.Callable[P, U],
     is_async: bool = False,
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     *args: P.args,
@@ -775,7 +774,6 @@ def let(
 def let(
     coro: t.Callable[P, t.Awaitable[U]],
     is_async: t.Literal[True],
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     *args: P.args,
@@ -788,7 +786,6 @@ def let(
     fn: SyncCallable[U],
     *args: t.Any,
     is_async: bool = False,
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
@@ -799,7 +796,6 @@ def let(
     value: T | t.Callable[..., T] | None = None,
     *args: t.Any,
     is_async: bool = False,
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: t.Any | None = None,
     **kwargs: t.Any,
@@ -812,7 +808,6 @@ def let(
         value: Either a value to wrap in a pipeline, or a function to call.
         *args: If value is a function, these are its positional arguments.
         is_async: If True, treat value as async function (default: False).
-        result_kw: Pass pipeline result as this keyword argument (default: None).
         allow_none: If None, use default; if True/False, control
             whether None stops pipeline execution (default: None).
         default: Default value when result is None (default: None).
@@ -841,7 +836,6 @@ def let(
         args=args,
         kwargs=kwargs,
         is_async=is_async,
-        result_kw=result_kw,
         allow_none=allow_none,
         default=default,
     )
@@ -851,7 +845,6 @@ def let(
 @t.overload
 def alet(
     coro: t.Callable[P, t.Awaitable[U]],
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     *args: P.args,
@@ -863,7 +856,6 @@ def alet(
 def alet(
     coro: AsyncCallable[U],
     *args: t.Any,
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
@@ -873,7 +865,6 @@ def alet(
 def alet(
     coro: AsyncCallable[U],
     *args: t.Any,
-    result_kw: OptionalStr = None,
     allow_none: OptionalBool = None,
     default: U | None = None,
     **kwargs: t.Any,
@@ -885,7 +876,6 @@ def alet(
     Args:
         coro: An async function to call.
         *args: Positional arguments for the function.
-        result_kw: Pass pipeline result as this keyword argument (default: None).
         allow_none: If None, use default; if True/False, control
             whether None stops pipeline execution (default: None).
         default: Default value when result is None (default: None).
@@ -910,7 +900,6 @@ def alet(
         args=args,
         kwargs=kwargs,
         is_async=True,
-        result_kw=result_kw,
         allow_none=allow_none,
         default=default,
     )
